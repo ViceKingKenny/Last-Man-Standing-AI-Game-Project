@@ -1,0 +1,195 @@
+/*******************************************************************************************
+*
+*   raylib [core] example - Basic window
+*
+*   Welcome to raylib!
+*
+*   To test examples, just press F6 and execute 'raylib_compile_execute' script
+*   Note that compiled executable is placed in the same folder as .c file
+*
+*   To test the examples on Web, press F6 and execute 'raylib_compile_execute_web' script
+*   Web version of the program is generated in the same folder as .c file
+*
+*   You can find all basic examples on C:\raylib\raylib\examples folder or
+*   raylib official webpage: www.raylib.com
+*
+*   Enjoy using raylib. :)
+*
+*   Example originally created with raylib 1.0, last time updated with raylib 1.0
+*
+*   Example licensed under an unmodified zlib/libpng license, which is an OSI-certified,
+*   BSD-like license that allows static linking with closed source software
+*
+*   Copyright (c) 2013-2024 Ramon Santamaria (@raysan5)
+*
+********************************************************************************************/
+
+#include "raylib.h"
+#include "raymath.h"
+typedef struct Bullet {
+    Vector2 position;
+    Vector2 velocity;
+    float radius;
+    int damage;
+    bool active;
+} Bullet;
+
+#define MAX_BULLETS 100
+//------------------------------------------------------------------------------------
+// Program main entry point
+//------------------------------------------------------------------------------------
+int main(void)
+{
+    // Initialization
+    Vector2 player = {400, 300};
+    Bullet bullets[MAX_BULLETS] = {0};
+    float speed = 5.0f;
+    float jumpSpeed = -10.0f;
+    float gravity = 0.5f;
+    float velocityY = 0;
+    bool isJumping = false;
+    bool isCrouching = false;
+    int playerHeight = 40;
+    //--------------------------------------------------------------------------------------
+    const int screenWidth = 800;
+    const int screenHeight = 450;
+
+    InitWindow(screenWidth, screenHeight, "raylib [core] example - basic window");
+
+    SetTargetFPS(60);               // Set our game to run at 60 frames-per-second
+    //--------------------------------------------------------------------------------------
+
+    // Main game loop
+    while (!WindowShouldClose())    // Detect window close button or ESC key
+    {
+        // Update
+        //----------------------------------------------------------------------------------
+        // Movement (Left / Right)
+        if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT)) player.x -= speed;
+        if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) player.x += speed;
+
+        // Jump (W or Up Arrow)
+        if ((IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) && !isJumping)
+        {
+            velocityY = jumpSpeed;
+            isJumping = true;
+        }
+
+        // Crouch
+        if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))
+{
+            isCrouching = true;
+            playerHeight = 25; // shorter
+        }
+        else
+        {
+            isCrouching = false;
+            playerHeight = 40; // normal height
+        }
+
+        // Gravity
+        velocityY += gravity;
+        player.y += velocityY;
+
+        // Ground check (simple floor)
+        if (player.y >= 300)
+        {
+            player.y = 300;
+            velocityY = 0;
+            isJumping = false;
+        }
+        
+        // Aiming
+        Vector2 mouse = GetMousePosition();
+        Vector2 gunStart = { player.x + 10, player.y - playerHeight + 10 };
+        Vector2 direction = Vector2Normalize(Vector2Subtract(mouse, gunStart));
+        Vector2 gunEnd = Vector2Add(gunStart, Vector2Scale(direction, 20));
+        
+        // Shooting
+        if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
+        {
+            for (int i = 0; i < MAX_BULLETS; i++)
+            {
+                if (!bullets[i].active)
+                {
+                    bullets[i].active = true;
+                    bullets[i].position = gunEnd;
+
+                    bullets[i].velocity = Vector2Scale(direction, 10);
+                    bullets[i].radius = 4;
+                    bullets[i].damage = 10;
+
+                    break;
+                }
+            }
+        }
+        
+        // Update bullets
+        for (int i = 0; i < MAX_BULLETS; i++)
+        {
+            if (bullets[i].active)
+            {
+                bullets[i].position = Vector2Add(bullets[i].position, bullets[i].velocity);
+
+                // Remove if off screen
+                if (bullets[i].position.x < 0 || bullets[i].position.x > screenWidth ||
+                    bullets[i].position.y < 0 || bullets[i].position.y > screenHeight)
+                {
+                    bullets[i].active = false;
+                }
+            }
+        }
+        //----------------------------------------------------------------------------------
+
+        // Draw
+        //----------------------------------------------------------------------------------
+        // Draw
+//----------------------------------------------------------------------------------
+        BeginDrawing();
+
+            ClearBackground(RAYWHITE);
+
+        // Body
+        DrawRectangle(player.x, player.y - playerHeight, 20, playerHeight, DARKGREEN);
+
+        // Head
+        Color skin = {255, 224, 189, 255};
+        DrawRectangle(player.x + 5, player.y - playerHeight - 10, 10, 10, skin);
+
+        // Helmet
+        DrawRectangle(player.x + 5, player.y - playerHeight - 15, 10, 5, DARKGREEN);
+
+        // Legs (stay on ground)
+        DrawRectangle(player.x, player.y, 8, 10, DARKGREEN);
+        DrawRectangle(player.x + 12, player.y, 8, 10, DARKGREEN);
+
+        // Arm
+        DrawLineEx(gunStart, gunEnd, 5, DARKGREEN);
+        
+        // Draw bullets
+        for (int i = 0; i < MAX_BULLETS; i++)
+        {
+            if (bullets[i].active)
+            {
+                DrawCircleV(bullets[i].position, bullets[i].radius, GOLD);
+            }
+        }
+
+        // Gun
+        DrawLineEx(gunEnd, Vector2Add(gunEnd, Vector2Scale(direction, 10)), 4, GRAY);
+        
+        // Aiming
+        DrawCircle(mouse.x, mouse.y, 5, RED);
+
+        EndDrawing();
+        
+        //----------------------------------------------------------------------------------
+    }
+
+    // De-Initialization
+    //--------------------------------------------------------------------------------------
+    CloseWindow();        // Close window and OpenGL context
+    //--------------------------------------------------------------------------------------
+
+    return 0;
+}

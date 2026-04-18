@@ -1,0 +1,1 @@
+To play, just click on the "LastManStanding.exe" file.
